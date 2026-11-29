@@ -8,7 +8,7 @@
 	},
 	"id": "arcadiac.create-gradient-plus",
 	"name": "Create Gradient Plus",
-	"version": "v1.1.0",
+	"version": "v1.1.1",
 	"developer": "Arcadiac",
 	"description": "Extends the functionality of the Create Gradient button to let it create gradients with 3 corners",
 	"links": {
