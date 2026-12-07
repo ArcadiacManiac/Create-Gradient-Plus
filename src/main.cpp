@@ -58,7 +58,8 @@ class $modify(GradientPlusEditorUI, EditorUI) {
 			gradientTrigger->setPosition(snappedGradientPosition);
 
 			gradientTrigger->m_vertexMode = true;
-			gradientTrigger->m_gradientID = nextGradientID(m_editorLayer);
+			std::unordered_set<int> excludedGradientIDs;
+			gradientTrigger->m_gradientID = m_editorLayer->getNextFreeGradientID(excludedGradientIDs);
 			gradientTrigger->m_upBottomLeftID = groupID1;
 			gradientTrigger->m_downBottomRightID = groupID1;
 			gradientTrigger->m_leftTopLeftID = groupID2;
@@ -70,24 +71,34 @@ class $modify(GradientPlusEditorUI, EditorUI) {
 			this->updateButtons();
 			this->updateObjectInfoLabel();
 		}
+		else if (selected->count() > 4)
+		{
+			// Get a list of the selected objects in the order that they were placed (done using the unique ID for each object) to get shape of polygon
+			std::vector<GameObject*> selectedObjects;
+			for (int i = 0; i < selected->count(); ++i) {
+				selectedObjects.push_back(static_cast<GameObject*>(selected->objectAtIndex(i)));
+			}
+			std::sort(selectedObjects.begin(), selectedObjects.end(), [](GameObject* object1, GameObject* object2) {
+				return object1->m_uniqueID < object2->m_uniqueID;
+				});
+
+			// Apply new group IDs to the objects
+			std::unordered_set<int> gradientGroups;
+			for (int i = 0; i < selectedObjects.size(); ++i)
+			{
+				addToGroup(m_editorLayer, selectedObjects[i], m_editorLayer->getNextFreeGroupID(gradientGroups));
+			}
+
+			// Use Delaunay Triangulation and create a list of sets of 3 corners that form valid triangles for the polygon
+			// - 
+
+
+			// Create a gradient for each triangle
+		}
 		else
 		{
 			EditorUI::createGradientFromSelection();
 		}
-	}
-
-	//Find the next free gradient ID (had to do this because getNextFreeGradientID wasn't building on ios or macos)
-	static int nextGradientID(LevelEditorLayer* layer) {
-		std::unordered_set<int> checkedGroups;
-		for (auto obj : CCArrayExt<GameObject*>(layer->m_objects)) {
-			if (obj->m_objectID == 2903) {
-				auto group = static_cast<GradientTriggerObject*>(obj);
-				checkedGroups.insert(group->m_gradientID);
-			}
-		}
-		int nextID = 1;
-		while (checkedGroups.contains(nextID)) nextID++;
-		return nextID;
 	}
 
 	//Add object to the group (had to do this because addObjectToGroup wasn't building on ios or macos)
@@ -95,19 +106,5 @@ class $modify(GradientPlusEditorUI, EditorUI) {
 		if (obj->addToGroup(groupID) == 1) {
 			layer->addToGroup(obj, groupID, false);
 		}
-	}
-
-	//Find next group ID (had to do this because getNextFreeGroupID wasn't building on ios or macos (wow this has become a recurring pattern))
-	static int nextGroupID(LevelEditorLayer* layer, std::unordered_set<int> const& exclude) {
-		std::unordered_set<int> checkedGroups = exclude;
-		for (auto obj : CCArrayExt<GameObject*>(layer->m_objects)) {
-			if (!obj->m_groups) continue;
-			for (int i = 0; i < obj->m_groupCount; ++i) {
-				checkedGroups.insert((*obj->m_groups)[i]);
-			}
-		}
-		int nextID = 1;
-		while (checkedGroups.contains(nextID) && nextID < 9999) nextID++;
-		return nextID;
 	}
 };
